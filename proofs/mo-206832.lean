@@ -1,22 +1,29 @@
+-- Upstream: statements/mo-206832.lean (declaration OMA.S_mo_206832.main)
+-- Credit: @sirrenderstudios (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_206832
+import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_206832.main := by
+namespace OMA.S_mo_206832
+
+theorem sb (x y : ℝ) (hy : 0 ≤ y) (h : x ≤ y ^ 2) : Real.sqrt x ≤ y :=
+  calc Real.sqrt x ≤ Real.sqrt (y ^ 2) := Real.sqrt_le_sqrt h
+    _ = y := Real.sqrt_sq hy
+
+theorem m : ∀ ε : ℝ, 0 < ε → ∃ t : ℝ,
+    0 < t ∧ t < 1 ∧ 1-t ∈ Set.Ioo (0 : ℝ) 1 ∧ 1+t ∈ Set.Ioo (1 : ℝ) 2 ∧
+    euclid (1-t,1-t) (1-t,1+t) + euclid (1-t,1-t) (1+t,1-t) +
+      euclid (1-t,1-t) (1+t,1+t) < ε := by
   intro ε hε
-  refine ⟨min (1 / 2) (ε / 8), ?_, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-  · positivity
-  · exact lt_of_le_of_lt (min_le_left _ _) (by norm_num)
-  rotate_right
-  · set t := min (1 / 2) (ε / 8)
-    have ht0 : 0 < t := lt_min (by norm_num) (by positivity)
-    have htε : t ≤ ε / 8 := min_le_right _ _
-    have h12 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 - t, 1 + t) = 2 * t ∧
-        OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 + t, 1 - t) = 2 * t := by
-      constructor <;> unfold OMA.S_mo_206832.euclid <;>
-        rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by linarith)] <;> ring
-    obtain ⟨h1, h2⟩ := h12
-    have h3 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 + t, 1 + t) ≤ 3 * t := by
-      unfold OMA.S_mo_206832.euclid
-      rw [Real.sqrt_le_left (by linarith)]
-      nlinarith
-    linarith
-  all_goals linarith [min_le_left (1 / 2) (ε / 8), lt_min (by norm_num : (0 : ℝ) < 1 / 2) (by positivity : 0 < ε / 8)]
+  have h0 : 0 < min (1/2 : ℝ) (ε/8) := lt_min (by norm_num) (by positivity)
+  have h1 : min (1/2 : ℝ) (ε/8) ≤ 1/2 := min_le_left _ _
+  have h2 : min (1/2 : ℝ) (ε/8) ≤ ε/8 := min_le_right _ _
+  set t := min (1/2 : ℝ) (ε/8)
+  have e1 : euclid (1-t,1-t) (1-t,1+t) ≤ 2*t := sb _ _ (by linarith) (by nlinarith)
+  have e2 : euclid (1-t,1-t) (1+t,1-t) ≤ 2*t := sb _ _ (by linarith) (by nlinarith)
+  have e3 : euclid (1-t,1-t) (1+t,1+t) ≤ 3*t := sb _ _ (by linarith) (by nlinarith)
+  exact ⟨t, h0, by linarith, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, by linarith⟩
+
+end OMA.S_mo_206832
+
+open OMA.S_mo_206832 in
+theorem OMA.solution : type_of% @OMA.S_mo_206832.main := m
